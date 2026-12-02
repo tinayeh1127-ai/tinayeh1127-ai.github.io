@@ -85,6 +85,16 @@
             var st = await origGUM.call(self, Object.assign({}, constraints, { video: attempts[i] }));
             var t = st.getVideoTracks()[0], set = (t && t.getSettings) ? t.getSettings() : {};
             log('成功(' + (i === 0 ? '原條件' : '放寬條件') + '):' + (t && t.label) + ' ' + set.width + 'x' + set.height);
+            // 外接 webcam 常預設 640x480,太低會影響 AR 辨識:盡量拉高解析度(可用 ?res=1920x1080 指定)
+            try {
+              var rm = /^(\d+)x(\d+)$/.exec(qs().get('res') || '1280x720');
+              var tw = rm ? +rm[1] : 1280, th = rm ? +rm[2] : 720;
+              if (t && t.applyConstraints && (!set.width || set.width < tw)) {
+                await t.applyConstraints({ width: { ideal: tw }, height: { ideal: th } });
+                var s2 = t.getSettings();
+                log('調整解析度 → ' + s2.width + 'x' + s2.height + '(目標 ' + tw + 'x' + th + ')');
+              }
+            } catch (e) { log('調整解析度失敗:' + e.name + ' ' + e.message); }
             return st;
           } catch (e) { log('第 ' + (i + 1) + ' 次失敗:' + e.name + ' ' + e.message); }
         }
