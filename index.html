@@ -2,6 +2,7 @@
 
 <!-- ===== 外接鏡頭選擇(必須放在所有 AR 相關 script 之前) =====
      作用:攔截瀏覽器開鏡頭的請求,改成指定外接 webcam,而不是預設的內建鏡頭。
+     診斷:網址加 ?camdebug 會在畫面下方顯示紀錄(開了哪顆、被拒絕的原因)。
      選擇順序:
        1. 網址參數 ?cam=關鍵字  (例如 ?cam=USB)
        2. 在 ?camsetup 畫面點選後記住的鏡頭(存在這台平板的瀏覽器裡)
@@ -11,7 +12,8 @@
 (function () {
   var md = navigator.mediaDevices;
   if (!md || !md.getUserMedia || !md.enumerateDevices) return;
-  var origGUM = md.getUserMedia.bind(md);
+  var proto = Object.getPrototypeOf(md);
+  var origGUM = proto.getUserMedia;
   var KEY = 'preferredCamLabel';
   var BUILTIN = /integrated|built-?in|internal|facetime|front|rear|back|facing|內建|前置|後置/i;
 
@@ -20,11 +22,28 @@
   function save(label) { try { localStorage.setItem(KEY, label); } catch (e) {} }
   function clearSaved() { try { localStorage.removeItem(KEY); } catch (e) {} }
 
+  // ?camdebug:在畫面下方顯示診斷紀錄(平板上看不到 Console 時使用)
+  var DEBUG = qs().has('camdebug') || qs().has('camsetup');
+  var lines = [], logEl = null;
+  function render() {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', render, { once: true }); return; }
+    if (!logEl) {
+      logEl = document.createElement('pre');
+      logEl.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:hidden;margin:0;padding:6px 8px;z-index:100000;background:#000c;color:#9f9;font:11px/1.35 monospace;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(logEl);
+    }
+    logEl.textContent = lines.join('\n');
+  }
+  function log(m) {
+    try { console.log('[cam]', m); } catch (e) {}
+    if (!DEBUG) return;
+    lines.push(m); if (lines.length > 18) lines.shift(); render();
+  }
+
   async function listCams() {
     var cams = (await md.enumerateDevices()).filter(function (d) { return d.kind === 'videoinput'; });
     if (cams.length && !cams[0].label) {
-      // 尚未取得相機權限時讀不到名稱:先開一次再立刻關掉
-      try { var s = await origGUM({ video: true }); s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      try { var s = await origGUM.call(md, { video: true }); s.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { log('取得權限失敗:' + e.name); }
       cams = (await md.enumerateDevices()).filter(function (d) { return d.kind === 'videoinput'; });
     }
     return cams;
@@ -32,32 +51,51 @@
 
   async function chooseId() {
     var cams = await listCams();
+    log('偵測到 ' + cams.length + ' 顆鏡頭:' + cams.map(function (c) { return c.label || '(無名)'; }).join(' / '));
     if (cams.length < 2) return null;
     var want = qs().get('cam') || getSaved();
+    log('指定的鏡頭:' + (want || '(無,自動判斷)'));
     if (want) {
       var low = want.toLowerCase();
       var hit = cams.filter(function (c) { return c.label === want; })[0] ||
                 cams.filter(function (c) { return c.label.toLowerCase().indexOf(low) >= 0; })[0];
-      if (hit) return hit.deviceId;
+      if (hit) { log('符合:' + hit.label); return hit.deviceId; }
+      log('找不到符合「' + want + '」的鏡頭');
     }
     var ext = cams.filter(function (c) { return !BUILTIN.test(c.label); });
-    return ext.length ? ext[ext.length - 1].deviceId : null;
+    if (ext.length) { log('自動選擇:' + ext[ext.length - 1].label); return ext[ext.length - 1].deviceId; }
+    return null;
   }
 
-  md.getUserMedia = async function (constraints) {
+  proto.getUserMedia = async function (constraints) {
+    var self = this;
+    try { log('開鏡頭請求:' + JSON.stringify(constraints)); } catch (e) {}
     if (constraints && constraints.video && !qs().has('camsetup')) {
-      try {
-        var id = await chooseId();
-        if (id) {
-          var v = constraints.video === true ? {} : Object.assign({}, constraints.video);
-          delete v.facingMode;               // 外接鏡頭沒有前/後置之分
-          v.deviceId = { exact: id };
-          return await origGUM(Object.assign({}, constraints, { video: v }));
+      var id = null;
+      try { id = await chooseId(); } catch (e) { log('選鏡頭出錯:' + e.message); }
+      if (id) {
+        var base = constraints.video === true ? {} : Object.assign({}, constraints.video);
+        delete base.facingMode;                              // 外接鏡頭沒有前/後置之分
+        var attempts = [
+          Object.assign({}, base, { deviceId: { exact: id } }),   // 1. 保留引擎原本的解析度等條件
+          { deviceId: { exact: id } }                             // 2. 放寬所有條件,只指定鏡頭
+        ];
+        for (var i = 0; i < attempts.length; i++) {
+          try {
+            var st = await origGUM.call(self, Object.assign({}, constraints, { video: attempts[i] }));
+            var t = st.getVideoTracks()[0], set = (t && t.getSettings) ? t.getSettings() : {};
+            log('成功(' + (i === 0 ? '原條件' : '放寬條件') + '):' + (t && t.label) + ' ' + set.width + 'x' + set.height);
+            return st;
+          } catch (e) { log('第 ' + (i + 1) + ' 次失敗:' + e.name + ' ' + e.message); }
         }
-      } catch (e) { console.warn('[cam] 指定外接鏡頭失敗,改用預設鏡頭', e); }
+        log('外接鏡頭開啟失敗,改用預設鏡頭');
+      }
     }
-    return origGUM(constraints);
+    var st2 = await origGUM.call(self, constraints);
+    try { log('使用預設鏡頭:' + st2.getVideoTracks()[0].label); } catch (e) {}
+    return st2;
   };
+  log('鏡頭選擇程式已載入');
 
   // ?camsetup:顯示鏡頭清單,點選後記住,之後自動使用
   if (qs().has('camsetup')) {
@@ -67,7 +105,7 @@
       box.innerHTML = '<h2 style="margin-top:0">選擇要使用的鏡頭</h2><p id="camMsg">讀取中…(請按「允許」相機權限)</p><div id="camList"></div>';
       document.body.appendChild(box);
       var list = box.querySelector('#camList'), msg = box.querySelector('#camMsg');
-      function leave() { var p = qs(); p.delete('camsetup'); location.search = p.toString(); }
+      function leave() { var p = qs(); p.delete('camsetup'); p.set('camdebug', '1'); location.search = p.toString(); }
       try {
         var cams = await listCams();
         var saved = getSaved();
