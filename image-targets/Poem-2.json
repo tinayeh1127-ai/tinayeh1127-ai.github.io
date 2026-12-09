@@ -1,10 +1,10 @@
 {
   "type": "PLANAR",
   "properties": {
-    "top": 1090,
-    "left": 1885,
-    "width": 2520,
-    "height": 3360,
+    "top": 1635,
+    "left": 2755,
+    "width": 1800,
+    "height": 2400,
     "isRotated": false,
     "originalWidth": 6300,
     "originalHeight": 8800
@@ -19,5 +19,5 @@
     "luminanceImage": "Poem-2_luminance.jpg"
   },
   "created": 1792328016886,
-  "updated": 1792330965531
+  "updated": 1796749544652
 }

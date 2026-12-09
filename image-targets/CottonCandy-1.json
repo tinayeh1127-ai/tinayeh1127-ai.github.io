@@ -1,10 +1,10 @@
 {
   "type": "PLANAR",
   "properties": {
-    "top": 777,
-    "left": 1668,
-    "width": 2930,
-    "height": 3907,
+    "top": 2416,
+    "left": 2462,
+    "width": 1575,
+    "height": 2100,
     "isRotated": false,
     "originalWidth": 6300,
     "originalHeight": 8800
@@ -19,5 +19,5 @@
     "luminanceImage": "CottonCandy-1_luminance.jpg"
   },
   "created": 1792327816633,
-  "updated": 1792330546808
+  "updated": 1796749037184
 }
