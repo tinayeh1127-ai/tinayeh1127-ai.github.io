@@ -1,10 +1,10 @@
 {
   "type": "PLANAR",
   "properties": {
-    "top": 697,
-    "left": 3252,
-    "width": 969,
-    "height": 1292,
+    "top": 201,
+    "left": 0,
+    "width": 6300,
+    "height": 8400,
     "isRotated": false,
     "originalWidth": 6300,
     "originalHeight": 8800
@@ -19,5 +19,5 @@
     "luminanceImage": "Perfume-1_luminance.jpg"
   },
   "created": 1792327960875,
-  "updated": 1796749337123
+  "updated": 1796784527833
 }
