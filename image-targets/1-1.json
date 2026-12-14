@@ -1,0 +1,23 @@
+{
+  "type": "PLANAR",
+  "properties": {
+    "top": 1676,
+    "left": 741,
+    "width": 546,
+    "height": 728,
+    "isRotated": false,
+    "originalWidth": 1976,
+    "originalHeight": 2672
+  },
+  "imagePath": "image-targets/1-1_luminance.jpg",
+  "metadata": null,
+  "name": "1-1",
+  "resources": {
+    "originalImage": "1-1_original.jpg",
+    "croppedImage": "1-1_cropped.jpg",
+    "thumbnailImage": "1-1_thumbnail.jpg",
+    "luminanceImage": "1-1_luminance.jpg"
+  },
+  "created": 1797241474789,
+  "updated": 1797241981143
+}
