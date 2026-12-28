@@ -1,10 +1,10 @@
 {
   "type": "PLANAR",
   "properties": {
-    "top": 32,
-    "left": 0,
-    "width": 1230,
-    "height": 1640,
+    "top": 909,
+    "left": 510,
+    "width": 615,
+    "height": 820,
     "isRotated": false,
     "originalWidth": 1230,
     "originalHeight": 1798
@@ -18,6 +18,6 @@
     "thumbnailImage": "3-2_thumbnail.jpg",
     "luminanceImage": "3-2_luminance.jpg"
   },
-  "created": 1797494665819,
-  "updated": 1797494674316
+  "created": 1798444002360,
+  "updated": 1798444198549
 }

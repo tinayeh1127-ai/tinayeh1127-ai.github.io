@@ -1,13 +1,13 @@
 {
   "type": "PLANAR",
   "properties": {
-    "top": 1261,
-    "left": 455,
-    "width": 480,
-    "height": 640,
+    "top": 816,
+    "left": 524,
+    "width": 525,
+    "height": 700,
     "isRotated": false,
-    "originalWidth": 1476,
-    "originalHeight": 2100
+    "originalWidth": 1049,
+    "originalHeight": 1540
   },
   "imagePath": "image-targets/3-3_luminance.jpg",
   "metadata": null,
@@ -18,6 +18,6 @@
     "thumbnailImage": "3-3_thumbnail.jpg",
     "luminanceImage": "3-3_luminance.jpg"
   },
-  "created": 1797241724430,
-  "updated": 1797242089526
+  "created": 1798444010476,
+  "updated": 1798444209282
 }
